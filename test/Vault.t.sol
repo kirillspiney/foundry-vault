@@ -185,5 +185,37 @@ contract VaultTest is Test {
         vault.withdrawPartial(0.1 ether);
     }
 
+    function testExtendUnlockSuccess() public {
+        uint256 oldUnlock = vault.unlockTime();
+        uint256 newUnlock = oldUnlock + 1 days;
+        vm.prank(owner);
+        vault.extendUnlock(newUnlock);
+        assertEq(vault.unlockTime(), newUnlock);
+    }
+
+    function testExtendUnlockNotOwner() public {
+        uint256 oldUnlock = vault.unlockTime();
+        vm.prank(user);
+        vm.expectRevert(bytes("Not owner"));
+        vault.extendUnlock(oldUnlock + 1 days);
+    }
+
+    function testExtendUnlockMustBeLater() public {
+        uint256 oldUnlock = vault.unlockTime();
+        vm.prank(owner);
+        vm.expectRevert(bytes("Must be later"));
+        vault.extendUnlock(oldUnlock);
+    }
+
+    function testWithdrawBlockedAfterExtend() public {
+        vm.warp(block.timestamp + 2 days); // waiting for unlocktime
+        uint256 newUnlock = block.timestamp + 1 days; // extending for 1 day
+        vm.prank(owner);
+        vault.extendUnlock(newUnlock);
+
+        vm.expectRevert(bytes("Too early"));
+        vault.withdraw();
+    }
+
     receive() external payable {}
 }

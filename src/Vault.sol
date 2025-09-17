@@ -69,6 +69,12 @@ contract Vault {
         require(success, "Transfer failed");
     }
 
+    function extendUnlock(uint256 _newUnlockTime) external {
+        require(msg.sender == owner, "Not owner");
+        require(_newUnlockTime > unlockTime, "Must be later");
+        unlockTime = _newUnlockTime;
+    }
+
     function getBalance() external view returns (uint256) {
         return address(this).balance;
     }
